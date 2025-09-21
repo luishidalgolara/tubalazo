@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="FPS Shooter - Juego de disparos en primera persona con raycast">
+    <meta name="keywords" content="fps, shooter, juego, 3d, webgl, three.js">
+    <meta name="author" content="FPS Shooter Team">
+    
+    <title>FPS Shooter - Juego de Disparos 3D</title>
+    
+    <!-- Preload critical resources -->
+    <link rel="preload" href="css/style.css" as="style">
+    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" as="script">
+    
+    <!-- Styles -->
+    <link rel="stylesheet" href="css/style.css">
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>">
+    
+    <!-- PWA Manifest (opcional) -->
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Theme color for mobile -->
+    <meta name="theme-color" content="#ff4444">
+    
+    <!-- Prevent zoom on mobile -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+</head>
+<body>
+    <!-- Game Container -->
+    <div id="gameContainer">
+        
+        <!-- Start Screen -->
+        <div id="startScreen" class="screen">
+            <div class="screen-background"></div>
+            <div class="screen-content">
+                <div id="gameTitle" class="title">
+                     TUBALAZO
+                    <div class="subtitle">Raycast Shooting Game</div>
+                </div>
+                
+                <div class="menu-section">
+                    <button id="startButton" class="btn btn-primary btn-large">
+                        <span class="btn-icon">🚀</span>
+                        EMPEZAR JUEGO
+                    </button>
+                    
+                    <div class="menu-options">
+                        <button class="btn btn-secondary" onclick="showSettings()">
+                            <span class="btn-icon">⚙️</span>
+                            CONFIGURACIÓN
+                        </button>
+                        
+                        <button class="btn btn-secondary" onclick="showControls()">
+                            <span class="btn-icon">🎮</span>
+                            CONTROLES
+                        </button>
+                        
+                        <button class="btn btn-secondary" onclick="showAbout()">
+                            <span class="btn-icon">ℹ️</span>
+                            ACERCA DE
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="game-info">
+                    <p><strong>¡Juego completamente funcional!</strong></p>
+                    <p>• Sistema de raycast avanzado</p>
+                    <p>• 3 armas diferentes</p>
+                    <p>• Objetivos dinámicos</p>
+                    <p>• Efectos visuales</p>
+                    <p>• IA de enemigos</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Game UI -->
+        <div id="gameUI" class="game-ui">
+            <div id="topUI" class="ui-section">
+                <div id="scoreSection" class="ui-group">
+                    <div class="ui-item">
+                        🎯 <span class="label">Puntos:</span> <span id="score" class="value">0</span>
+                    </div>
+                    <div class="ui-item">
+                        💀 <span class="label">Kills:</span> <span id="kills" class="value">0</span>
+                    </div>
+                    <div class="ui-item">
+                        🎪 <span class="label">Wave:</span> <span id="wave" class="value">1</span>
+                    </div>
+                </div>
+                
+                <div id="timeSection" class="ui-group">
+                    <div class="ui-item">
+                        ⏱️ <span class="label">Tiempo:</span> <span id="gameTimer" class="value">00:00</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="sideUI" class="ui-section">
+                <div id="healthSection" class="ui-group vertical">
+                    <div class="ui-item">
+                        ❤️ <span class="label">Vida:</span> <span id="health" class="value">100</span>
+                    </div>
+                    <div class="health-bar">
+                        <div id="healthBarFill" class="health-bar-fill"></div>
+                    </div>
+                </div>
+                
+                <div id="weaponSection" class="ui-group vertical">
+                    <div class="ui-item">
+                        🔫 <span class="label">Munición:</span> <span id="ammo" class="value">30/30</span>
+                    </div>
+                    <div class="ui-item">
+                        🎯 <span class="label">Precisión:</span> <span id="accuracy" class="value">0%</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="bottomUI" class="ui-section">
+                <div id="weaponInfo" class="weapon-info">
+                    <div id="weaponName" class="weapon-name">Pistola</div>
+                    <div id="weaponStats" class="weapon-stats">
+                        Daño: <span id="weaponDamage">25</span> | 
+                        Cadencia: <span id="weaponFireRate">300ms</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Crosshair -->
+        <div id="crosshair" class="crosshair"></div>
+        
+        <!-- Controls Help -->
+        <div id="controlsHelp" class="controls-help">
+            <div class="controls-section">
+                <div class="control-group">
+                    <div class="control-title">Movimiento</div>
+                    <div class="control-item"><kbd>W A S D</kbd> Mover</div>
+                    <div class="control-item"><kbd>Shift</kbd> Correr</div>
+                    <div class="control-item"><kbd>Ctrl</kbd> Agacharse</div>
+                    <div class="control-item"><kbd>Space</kbd> Saltar</div>
+                </div>
+                
+                <div class="control-group">
+                    <div class="control-title">Combate</div>
+                    <div class="control-item"><kbd>Mouse</kbd> Mirar</div>
+                    <div class="control-item"><kbd>Click Izq</kbd> Disparar</div>
+                    <div class="control-item"><kbd>R</kbd> Recargar</div>
+                    <div class="control-item"><kbd>1 2 3</kbd> Cambiar arma</div>
+                </div>
+                
+                <div class="control-group">
+                    <div class="control-title">Sistema</div>
+                    <div class="control-item"><kbd>ESC</kbd> Pausar</div>
+                    <div class="control-item"><kbd>F11</kbd> Pantalla completa</div>
+                    <div class="control-item"><kbd>F12</kbd> Info debug</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Settings Panel -->
+        <div id="settingsPanel" class="settings-panel hidden">
+            <div class="panel-header">
+                <h2>⚙️ Configuración</h2>
+                <button class="close-btn" onclick="hideSettings()">&times;</button>
+            </div>
+            
+            <div class="panel-content">
+                <div class="setting-group">
+                    <label>Sensibilidad del Mouse</label>
+                    <input type="range" id="mouseSensitivity" min="0.1" max="3" step="0.1" value="1">
+                    <span id="mouseSensitivityValue">1.0</span>
+                </div>
+                
+                <div class="setting-group">
+                    <label>Volumen Maestro</label>
+                    <input type="range" id="masterVolume" min="0" max="1" step="0.1" value="0.8">
+                    <span id="masterVolumeValue">80%</span>
+                </div>
+                
+                <div class="setting-group">
+                    <label>Calidad de Gráficos</label>
+                    <select id="graphicsQuality">
+                        <option value="low">Baja</option>
+                        <option value="medium">Media</option>
+                        <option value="high" selected>Alta</option>
+                        <option value="ultra">Ultra</option>
+                    </select>
+                </div>
+                
+                <div class="setting-group">
+                    <label>FOV (Campo de Visión)</label>
+                    <input type="range" id="fov" min="60" max="120" step="5" value="75">
+                    <span id="fovValue">75°</span>
+                </div>
+                
+                <div class="setting-group checkbox-group">
+                    <label>
+                        <input type="checkbox" id="showFPS" checked>
+                        <span class="checkmark"></span>
+                        Mostrar FPS
+                    </label>
+                </div>
+                
+                <div class="setting-group checkbox-group">
+                    <label>
+                        <input type="checkbox" id="vsync" checked>
+                        <span class="checkmark"></span>
+                        VSync
+                    </label>
+                </div>
+            </div>
+            
+            <div class="panel-footer">
+                <button class="btn btn-primary" onclick="applySettings()">Aplicar</button>
+                <button class="btn btn-secondary" onclick="resetSettings()">Resetear</button>
+            </div>
+        </div>
+        
+        <!-- About Panel -->
+        <div id="aboutPanel" class="about-panel hidden">
+            <div class="panel-header">
+                <h2>ℹ️ Acerca del Juego</h2>
+                <button class="close-btn" onclick="hideAbout()">&times;</button>
+            </div>
+            
+            <div class="panel-content">
+                <div class="about-section">
+                    <h3>FPS Shooter</h3>
+                    <p>Un juego de disparos en primera persona desarrollado con Three.js y tecnologías web modernas.</p>
+                </div>
+                
+                <div class="about-section">
+                    <h4>Características</h4>
+                    <ul>
+                        <li>Sistema de raycast avanzado para disparos precisos</li>
+                        <li>3 armas diferentes con estadísticas únicas</li>
+                        <li>Objetivos móviles y enemigos con IA</li>
+                        <li>Efectos visuales y de partículas</li>
+                        <li>Sistema de oleadas progresivo</li>
+                        <li>Física realista y colisiones</li>
+                    </ul>
+                </div>
+                
+                <div class="about-section">
+                    <h4>Tecnologías</h4>
+                    <ul>
+                        <li>Three.js r128 - Motor 3D</li>
+                        <li>WebGL - Renderizado acelerado por GPU</li>
+                        <li>JavaScript ES6+ - Lógica del juego</li>
+                        <li>CSS3 - Interfaz de usuario</li>
+                        <li>HTML5 - Estructura base</li>
+                    </ul>
+                </div>
+                
+                <div class="about-section">
+                    <h4>Controles</h4>
+                    <p>El juego utiliza controles estándar de FPS. Consulta la sección de controles para más detalles.</p>
+                </div>
+                
+                <div class="about-section version-info">
+                    <small>Versión 1.0.0 - Desarrollado con ❤️ para la web</small>
+                </div>
+            </div>
+        </div>
+        
+        <!-- FPS Counter -->
+        <div id="fpsCounter" class="fps-counter">
+            FPS: <span id="fpsValue">60</span>
+        </div>
+        
+        <!-- Performance Warning -->
+        <div id="performanceWarning" class="performance-warning hidden">
+            ⚠️ Rendimiento bajo detectado. Considera reducir la calidad gráfica.
+        </div>
+        
+    </div>
+    
+    <!-- Mobile Warning -->
+    <div id="mobileWarning" class="mobile-warning">
+        <div class="warning-content">
+            <h3>📱 Dispositivo Móvil Detectado</h3>
+            <p>Este juego está optimizado para computadoras de escritorio con mouse y teclado.</p>
+            <p>La experiencia en dispositivos móviles puede ser limitada.</p>
+            <button class="btn btn-primary" onclick="hideMobileWarning()">Continuar Anyway</button>
+        </div>
+    </div>
+    
+    <!-- Loading Scripts -->
+    <script>
+        // Show loading indicator
+        document.addEventListener('DOMContentLoaded', function() {
+            const loadingDiv = document.createElement('div');
+            loadingDiv.innerHTML = `
+                <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); 
+                           background: rgba(0,0,0,0.9); color: white; padding: 20px; border-radius: 10px; 
+                           text-align: center; z-index: 10000; font-family: Arial, sans-serif;">
+                    <div style="font-size: 18px; margin-bottom: 15px;">🎮 Cargando FPS Shooter...</div>
+                    <div style="width: 200px; height: 4px; background: #333; border-radius: 2px; margin: 0 auto;">
+                        <div id="scriptLoadingBar" style="width: 0%; height: 100%; background: #ff4444; border-radius: 2px; transition: width 0.3s;"></div>
+                    </div>
+                    <div style="font-size: 12px; margin-top: 10px; color: #ccc;">Inicializando sistemas...</div>
+                </div>
+            `;
+            document.body.appendChild(loadingDiv);
+            
+            // Simulate loading progress
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 15;
+                document.getElementById('scriptLoadingBar').style.width = progress + '%';
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        loadingDiv.remove();
+                    }, 500);
+                }
+            }, 200);
+        });
+        
+        // Mobile detection
+        if (/Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
+            document.getElementById('mobileWarning').style.display = 'flex';
+        }
+        
+        // Utility functions for panels
+        function showSettings() {
+            document.getElementById('settingsPanel').classList.remove('hidden');
+        }
+        
+        function hideSettings() {
+            document.getElementById('settingsPanel').classList.add('hidden');
+        }
+        
+        function showControls() {
+            const help = document.getElementById('controlsHelp');
+            help.classList.toggle('visible');
+        }
+        
+        function showAbout() {
+            document.getElementById('aboutPanel').classList.remove('hidden');
+        }
+        
+        function hideAbout() {
+            document.getElementById('aboutPanel').classList.add('hidden');
+        }
+        
+        function hideMobileWarning() {
+            document.getElementById('mobileWarning').style.display = 'none';
+        }
+        
+        function applySettings() {
+            // Apply settings logic would go here
+            console.log('Settings applied');
+            hideSettings();
+        }
+        
+        function resetSettings() {
+            // Reset settings logic would go here
+            console.log('Settings reset');
+        }
+        
+        // Error handling
+        window.addEventListener('error', function(e) {
+            console.error('JavaScript Error:', e.error);
+        });
+        
+        // Performance monitoring
+        let lastFrameTime = Date.now();
+        let frameCount = 0;
+        let fps = 60;
+        
+        function updateFPS() {
+            frameCount++;
+            const now = Date.now();
+            if (now - lastFrameTime >= 1000) {
+                fps = Math.round(frameCount * 1000 / (now - lastFrameTime));
+                const fpsElement = document.getElementById('fpsValue');
+                if (fpsElement) {
+                    fpsElement.textContent = fps;
+                }
+                
+                // Show performance warning if FPS is too low
+                const warning = document.getElementById('performanceWarning');
+                if (fps < 30 && warning) {
+                    warning.classList.remove('hidden');
+                } else if (fps >= 30 && warning) {
+                    warning.classList.add('hidden');
+                }
+                
+                frameCount = 0;
+                lastFrameTime = now;
+            }
+            
+            requestAnimationFrame(updateFPS);
+        }
+        
+        // Start FPS monitoring
+        updateFPS();
+    </script>
+    
+    <!-- Three.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <!-- Game Scripts - Order matters! -->
+    <script src="js/utils.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/effects.js"></script>
+    <script src="js/weapons.js"></script>
+    <script src="js/targets.js"></script>
+    <script src="js/player.js"></script>
+    <script src="levels/level1.js"></script>
+    <script src="js/main.js"></script>
+    
+    <!-- Analytics (opcional) -->
+    <script>
+        // Basic analytics
+        if (typeof gtag !== 'undefined') {
+            gtag('event', 'game_loaded', {
+                'event_category': 'engagement',
+                'event_label': 'FPS Shooter',
+                'value': 1
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Juego de Estrategia Mejorado</title>
+  <style>
+    body { background: #1e1e2e; color: white; font-family: Arial; text-align: center; }
+    #tablero { display: grid; grid-template-columns: repeat(8, 60px); gap: 2px; margin: 20px auto; }
+    .celda {
+      width: 60px; height: 60px;
+      display: flex; align-items: center; justify-content: center;
+      background: #444; border: 1px solid #666; cursor: pointer;
+    }
+    .jugador1 { background: #2e86de; border-radius: 50%; width: 40px; height: 40px; }
+    .jugador2 { background: #e74c3c; border-radius: 50%; width: 40px; height: 40px; }
+    .resaltada { background: #27ae60 !important; }
+  </style>
+</head>
+<body>
+  <h1>Juego de Estrategia</h1>
+  <p>Turno de: <span id="turno">Jugador 1</span></p>
+  <h3 id="mensaje"></h3>
+  <div id="tablero"></div>
+  
+  <script>
+    const tablero = document.getElementById("tablero");
+    const turnoText = document.getElementById("turno");
+    const mensaje = document.getElementById("mensaje");
+    let turno = 1;
+    let seleccionada = null;
+    let celdas = [];
+
+    // Crear tablero
+    for (let i = 0; i < 64; i++) {
+      let celda = document.createElement("div");
+      celda.classList.add("celda");
+      celda.dataset.index = i;
+      tablero.appendChild(celda);
+      celdas.push(celda);
+    }
+
+    // Colocar piezas iniciales
+    celdas.forEach((c, i) => {
+      if (i < 8) {
+        let pieza = document.createElement("div");
+        pieza.classList.add("jugador2");
+        c.appendChild(pieza);
+      }
+      if (i >= 56) {
+        let pieza = document.createElement("div");
+        pieza.classList.add("jugador1");
+        c.appendChild(pieza);
+      }
+    });
+
+    function limpiarResaltados() {
+      celdas.forEach(c => c.classList.remove("resaltada"));
+    }
+
+    function posiblesMovimientos(celda, pieza) {
+      limpiarResaltados();
+      let i = parseInt(celda.dataset.index);
+      let movimientos = [];
+
+      if (pieza.classList.contains("jugador1")) {
+        if (i - 8 >= 0) movimientos.push(i - 8);
+      } else {
+        if (i + 8 < 64) movimientos.push(i + 8);
+      }
+
+      movimientos.forEach(m => {
+        celdas[m].classList.add("resaltada");
+      });
+    }
+
+    function revisarVictoria() {
+      const piezasJ1 = document.querySelectorAll(".jugador1").length;
+      const piezasJ2 = document.querySelectorAll(".jugador2").length;
+
+      if (piezasJ1 === 0) {
+        mensaje.textContent = "¡Jugador 2 gana!";
+        tablero.style.pointerEvents = "none";
+      } else if (piezasJ2 === 0) {
+        mensaje.textContent = "¡Jugador 1 gana!";
+        tablero.style.pointerEvents = "none";
+      }
+    }
+
+    tablero.addEventListener("click", e => {
+      const celda = e.target.closest(".celda");
+      if (!celda) return;
+
+      if (seleccionada) {
+        if (celda.classList.contains("resaltada")) {
+          if (celda.children.length > 0) {
+            celda.innerHTML = ""; // eliminar pieza enemiga
+          }
+          celda.appendChild(seleccionada);
+          seleccionada = null;
+          limpiarResaltados();
+          turno = turno === 1 ? 2 : 1;
+          turnoText.textContent = "Jugador " + turno;
+          revisarVictoria();
+        } else {
+          seleccionada = null;
+          limpiarResaltados();
+        }
+      } else {
+        if (celda.children.length > 0) {
+          let pieza = celda.children[0];
+          if ((turno === 1 && pieza.classList.contains("jugador1")) ||
+              (turno === 2 && pieza.classList.contains("jugador2"))) {
+            seleccionada = pieza;
+            posiblesMovimientos(celda, pieza);
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>
